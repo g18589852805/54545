@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>PC28 预测系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 16px;
+            color: #1e293b;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        .dual-card {
+            background: white;
+            border-radius: 20px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .dual-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #eef2ff;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .dual-header h2 { font-size: 1rem; font-weight: 600; color: #1e293b; }
+        .predict-period {
+            font-size: 0.75rem;
+            background: #e0f2fe;
+            padding: 2px 10px;
+            border-radius: 20px;
+            color: #0369a1;
+            font-weight: 500;
+        }
+        .countdown-box {
+            background: #0f172a;
+            color: #38bdf8;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-family: monospace;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        .dual-prediction { display: flex; gap: 16px; justify-content: center; }
+        .prediction-item {
+            flex: 1;
+            text-align: center;
+            background: #eff6ff;
+            padding: 12px;
+            border-radius: 16px;
+        }
+        .prediction-label { font-size: 0.7rem; color: #475569; margin-bottom: 4px; }
+        .prediction-value { font-size: 1.4rem; font-weight: 800; color: #2563eb; }
+        
+        .kill-card {
+            background: #fef2f2;
+            border-left: 6px solid #dc2626;
+            border-radius: 20px;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .kill-title { font-size: 0.85rem; font-weight: 600; color: #991b1b; }
+        .kill-value { font-size: 1.6rem; font-weight: 800; color: #b91c1c; }
+        .formula-info { font-size: 0.65rem; color: #7f1d1d; }
+        .status-info { font-size: 0.65rem; background: #f1f5f9; padding: 4px 8px; border-radius: 12px; }
+        
+        .remain-card {
+            background: white;
+            border-radius: 20px;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+        }
+        .remain-title { font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; }
+        .numbers-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 100px; overflow-y: auto; }
+        .num-badge {
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+        .num-badge.remain { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        
+        .history-card {
+            background: white;
+            border-radius: 20px;
+            padding: 12px 0;
+            overflow-x: auto;
+        }
+        .history-title { font-size: 0.85rem; font-weight: 600; padding: 0 16px 8px 16px; border-bottom: 2px solid #eef2ff; }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 0.65rem; }
+        .history-table th, .history-table td { padding: 6px 4px; text-align: center; border-bottom: 1px solid #e2e8f0; }
+        .history-table th { background: #f8fafc; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 16px; font-size: 0.6rem; font-weight: 600; }
+        .badge-dadan { background: #fee2e2; color: #991b1b; }
+        .badge-dashuang { background: #fff3e3; color: #c2410c; }
+        .badge-xiaodan { background: #e0f2fe; color: #0369a1; }
+        .badge-xiaoshuang { background: #dcfce7; color: #166534; }
+        .hit-true { color: #16a34a; background: #dcfce7; display: inline-block; padding: 2px 5px; border-radius: 12px; font-size: 0.6rem; }
+        .hit-false { color: #dc2626; background: #fee2e2; display: inline-block; padding: 2px 5px; border-radius: 12px; font-size: 0.6rem; }
+        .remain-list { font-size: 0.55rem; max-width: 150px; word-break: break-all; }
+        .footer { text-align: center; padding: 12px; color: #94a3b8; font-size: 0.6rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="dual-card">
+        <div class="dual-header">
+            <h2>📊 双组预测</h2>
+            <div class="predict-period" id="predictPeriod">正在预测：---</div>
+            <div class="countdown-box" id="countdown">--:--:--</div>
+        </div>
+        <div class="dual-prediction" id="dualPrediction">
+            <div class="prediction-item"><div class="prediction-label">组合 A</div><div class="prediction-value" id="predA">--</div></div>
+            <div class="prediction-item"><div class="prediction-label">组合 B</div><div class="prediction-value" id="predB">--</div></div>
+        </div>
+    </div>
+
+    <div class="kill-card">
+        <div><div class="kill-title">🎯 杀组</div><div class="kill-value" id="killGroup">--</div></div>
+        <div class="formula-info" id="formulaInfo">计算中...</div>
+        <div class="status-info" id="statusInfo"></div>
+    </div>
+
+    <div class="remain-card">
+        <div class="remain-title">🎲 特码推荐 <span id="remainCount"></span></div>
+        <div class="numbers-grid" id="remainingNumbers"></div>
+    </div>
+
+    <div class="history-card">
+        <div class="history-title">📜 历史开奖（最新在上）</div>
+        <div style="overflow-x: auto;">
+            <table class="history-table" id="historyTable">
+                <thead><tr><th>期号</th><th>开奖号码</th><th>特码</th><th>组合</th><th>杀组</th><th>✔/✘</th><th>双组</th><th>✔/✘</th><th>特码推荐</th><th>✔/✘</th></tr></thead>
+                <tbody id="historyBody"><tr><td colspan="10" style="text-align:center;">加载中...<\/td><\/tr><\/tbody>
+            <\/table>
+        <\/div>
+    <\/div>
+    <div class="footer">自动实时更新 | 数据来源: BCLC Keno API<\/div>
+<\/div>
+
+<script>
+    // ==================== API配置 ====================
+    const API_BASE = 'https://pc28.help';
+    let refreshInterval = null;
+    let countdownInterval = null;
+    const STORAGE_KEY = 'pc28_formula_history';
+
+    const combNumbers = {
+        '小单': [1,3,5,7,9,11,13],
+        '小双': [0,2,4,6,8,10,12],
+        '大单': [15,17,19,21,23,25,27],
+        '大双': [14,16,18,20,22,24,26]
+    };
+
+    function loadFormulaHistory() { const s = localStorage.getItem(STORAGE_KEY); return s ? JSON.parse(s) : {}; }
+    function saveFormulaRecord(nbr, formulaIdx) { const h = loadFormulaHistory(); h[nbr] = formulaIdx; localStorage.setItem(STORAGE_KEY, JSON.stringify(h)); }
+    function getFormulaRecord(nbr) { const h = loadFormulaHistory(); return h[nbr] !== undefined ? h[nbr] : -1; }
+
+    const formatTwoDigit = (n) => n.toString().padStart(2, '0');
+    const getCombination = (num) => (num >= 0 && num <= 13 ? '小' : '大') + (num % 2 === 0 ? '双' : '单');
+    const getOppositeCombination = (comb) => ({ '大单':'小双','大双':'小单','小单':'大双','小双':'大单' }[comb] || comb);
+    const getOppositeSize = (comb) => ({ '大单':'小单','大双':'小双','小单':'大单','小双':'大双' }[comb] || comb);
+    const numToComb = (num) => (num !== undefined && num !== null) ? getCombination(num) : null;
+
+    // ==================== 杀组公式 ====================
+    function formula1(p1, p2, p3, option) {
+        try {
+            const [a,b,c] = p1.nums;
+            const sumVal = p1.sum;
+            const reversed = [c, b, a].join('');
+            let sumTen = Math.floor(sumVal / 10);
+            if (sumTen === 0 && sumVal > 0) sumTen = sumVal % 10;
+            if (sumTen === 0) return null;
+            const combined = sumTen.toString() + reversed;
+            const combinedNum = parseInt(combined);
+            const result = combinedNum / sumVal;
+            const intPart = Math.floor(result);
+            let digitSum = 0;
+            const intStr = intPart.toString();
+            if (intStr.length >= 3) {
+                const lastThree = intStr.slice(-3);
+                digitSum = lastThree.split('').reduce((s, d) => s + parseInt(d), 0);
+            } else {
+                digitSum = intStr.split('').reduce((s, d) => s + parseInt(d), 0);
+            }
+            const resultNum = digitSum;
+            if (resultNum > 27) return null;
+            const comb = numToComb(resultNum);
+            if (!comb) return null;
+            if (option === 'self') return comb;
+            if (option === 'complement') {
+                const includeMap = { '小单':['小单','小双','大单'], '小双':['小双','小单','大双'], '大单':['大单','大双','小单'], '大双':['大双','大单','小双'] };
+                const includes = includeMap[comb] || [];
+                const all = ['小单','小双','大单','大双'];
+                const complement = all.find(c => !includes.includes(c));
+                return complement || getOppositeCombination(comb);
+            }
+            return null;
+        } catch(e) { return null; }
+    }
+
+    function formula2(p1, p2, p3, option) {
+        try {
+            const val1 = p1.nums[1], val2 = p2.nums[0], val3 = p3.nums[2];
+            const sumVal = val1 + val2 + val3;
+            if (sumVal > 27) return null;
+            const comb = numToComb(sumVal);
+            if (!comb) return null;
+            if (option === 'self') return comb;
+            if (option === 'opposite') return getOppositeCombination(comb);
+            if (option === 'oppositeSize') return getOppositeSize(comb);
+            return null;
+        } catch(e) { return null; }
+    }
+
+    function formula3(p1, p2, p3, option) {
+        try {
+            const sumTen = Math.floor(p1.sum / 10);
+            const val2 = p2.nums[0], val3 = p3.nums[2];
+            const mid = sumTen + val2 + val3;
+            const total = mid + p1.sum;
+            if (total > 27) return null;
+            const comb = numToComb(total);
+            if (!comb) return null;
+            if (option === 'self') return comb;
+            if (option === 'opposite') return getOppositeCombination(comb);
+            return null;
+        } catch(e) { return null; }
+    }
+
+    function formula4(p1, p2, p3, option) {
+        try {
+            const threeNum = parseInt(p1.nums.join(''));
+            const sqrtVal = Math.sqrt(threeNum);
+            const multiplied = sqrtVal * 9;
+            const str = multiplied.toString().replace('.', '');
+            if (str.length < 3) return null;
+            const frontThree = str.slice(0,3).split('').map(Number);
+            const backThree = str.slice(-3).split('').map(Number);
+            const frontSum = frontThree.reduce((a,b)=>a+b,0);
+            const backSum = backThree.reduce((a,b)=>a+b,0);
+            if (option === 'front') { const c = numToComb(frontSum); return c ? getOppositeCombination(c) : null; }
+            if (option === 'back') { const c = numToComb(backSum); return c ? getOppositeCombination(c) : null; }
+            return null;
+        } catch(e) { return null; }
+    }
+
+    const killFormulas = [
+        { name: '公式1_杀本身', func: (p1,p2,p3) => formula1(p1,p2,p3,'self') },
+        { name: '公式1_杀互补', func: (p1,p2,p3) => formula1(p1,p2,p3,'complement') },
+        { name: '公式2_杀本身', func: (p1,p2,p3) => formula2(p1,p2,p3,'self') },
+        { name: '公式2_杀相反组合', func: (p1,p2,p3) => formula2(p1,p2,p3,'opposite') },
+        { name: '公式2_杀相反大小', func: (p1,p2,p3) => formula2(p1,p2,p3,'oppositeSize') },
+        { name: '公式3_杀本身', func: (p1,p2,p3) => formula3(p1,p2,p3,'self') },
+        { name: '公式3_杀相反组合', func: (p1,p2,p3) => formula3(p1,p2,p3,'opposite') },
+        { name: '公式4_前三位', func: (p1,p2,p3) => formula4(p1,p2,p3,'front') },
+        { name: '公式4_后三位', func: (p1,p2,p3) => formula4(p1,p2,p3,'back') }
+    ];
+
+    function getFormulaStats(periods, formulaIdx, maxCheck=50) {
+        let hit=0, total=0;
+        for(let i=3; i<periods.length && total<maxCheck; i++) {
+            const p3=periods[i-3], p2=periods[i-2], p1=periods[i-1], target=periods[i];
+            const kill = killFormulas[formulaIdx].func(p1, p2, p3);
+            if(kill && target.comb) { total++; if(target.comb !== kill) hit++; }
+        }
+        return { hit, total, rate: total>0 ? hit/total : 0 };
+    }
+
+    function getAllFormulasStats(periods) { return killFormulas.map((_,i) => ({ idx:i, ...getFormulaStats(periods,i,50) })); }
+
+    // ==================== 双组预测 ====================
+    function calculateXYZ(p1,p2,p3) {
+        const [a1,a2,a3]=p1.nums, [b1,b2,b3]=p2.nums, [c1,c2,c3]=p3.nums;
+        return { X: a1+b2+c3, Y: a3+b2+c1, Z: b2+c1+c3 };
+    }
+    function getTrendFromXYZ(xyz) {
+        const vals=[xyz.X,xyz.Y,xyz.Z];
+        const oddCnt=vals.filter(v=>v%2===1).length, evenCnt=3-oddCnt;
+        const bigCnt=vals.filter(v=>v>=14).length, smallCnt=3-bigCnt;
+        let predParity = oddCnt>evenCnt?'双':(evenCnt>oddCnt?'单':(vals[0]%2===0?'单':'双'));
+        let predSize = bigCnt>smallCnt?'小':(smallCnt>bigCnt?'大':(vals[0]>=14?'小':'大'));
+        return predSize+predParity;
+    }
+    function expandTrendToCandidates(trend) {
+        const map={'小单':['小单','小双','大单'],'小双':['小双','小单','大双'],'大单':['大单','大双','小单'],'大双':['大双','大单','小双']};
+        return map[trend]||[];
+    }
+    function selectTwoFromCandidates(candidates, trend) {
+        const prio={'小单':['小单','小双','大单','大双'],'小双':['小双','小单','大双','大单'],'大单':['大单','大双','小单','小双'],'大双':['大双','大单','小双','小单']};
+        const order=prio[trend]||['小单','小双','大单','大双'];
+        const sorted=[...candidates].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+        return { a:sorted[0], b:sorted[1] };
+    }
+    function getDualPredictions(periods, killGroup) {
+        if(periods.length<3) return {a:'--',b:'--'};
+        const xyz=calculateXYZ(periods[0],periods[1],periods[2]);
+        const trend=getTrendFromXYZ(xyz);
+        let candidates=expandTrendToCandidates(trend).filter(c=>c!==killGroup);
+        if(candidates.length===2) return {a:candidates[0],b:candidates[1]};
+        if(candidates.length>=3) return selectTwoFromCandidates(candidates,trend);
+        return {a:'--',b:'--'};
+    }
+
+    // ==================== 特码排除 ====================
+    function getVerticalExclude(p1,p2,p3) {
+        const [a1,a2,a3]=p1.nums,[b1,b2,b3]=p2.nums,[c1,c2,c3]=p3.nums;
+        return [a1+b1+c1, a2+b2+c2, a3+b3+c3].filter(v=>v>=0&&v<=27);
+    }
+    function getSplicingExclude(p1,p2) {
+        const pad=n=>n.toString().padStart(2,'0');
+        const A=parseInt(p1.nums.join('')+pad(p1.sum));
+        const B=parseInt(p2.nums.join('')+pad(p2.sum));
+        let M=(A+B)/(p1.sum+p2.sum);
+        const sumAB=p1.sum+p2.sum;
+        if(sumAB<=15) M/=3;
+        else if(sumAB<=25) M/=2;
+        const intPart=Math.floor(Math.abs(M));
+        const decimals=M.toString().split('.')[1]||'';
+        const excluded=new Set([intPart]);
+        for(let i=0;i<Math.min(decimals.length,6);i++) {
+            const d=parseInt(decimals[i]);
+            if(!isNaN(d)) { excluded.add(intPart+d); excluded.add(intPart-d); }
+        }
+        return Array.from(excluded).filter(v=>v>=0&&v<=27);
+    }
+    function getExtremeExclude() { return [...Array(6).keys(), ...Array.from({length:6},(_,i)=>22+i)]; }
+    function getAllExclude(periods, killGroup) {
+        if(periods.length<3) return [];
+        const [p1,p2,p3]=periods;
+        const exclude = new Set([...getVerticalExclude(p1,p2,p3), ...getSplicingExclude(p1,p2), ...getExtremeExclude()]);
+        if(killGroup && combNumbers[killGroup]) {
+            combNumbers[killGroup].forEach(n => exclude.add(n));
+        }
+        return Array.from(exclude).sort((a,b)=>a-b);
+    }
+    function getRemainingNumbers(exclude) { return Array.from({length:28},(_,i)=>i).filter(n=>!exclude.includes(n)); }
+
+    // ==================== API调用 ====================
+    async function fetchKjData() {
+        try {
+            const timestamp = Date.now();
+            const url = `${API_BASE}/api/kj.json?nbr=100&_=${timestamp}`;
+            const res = await fetch(url, { cache: 'no-store' });
+            const json = await res.json();
+            if (json.message === 'success' && Array.isArray(json.data) && json.data.length > 0) {
+                console.log('API获取成功，数据条数:', json.data.length);
+                console.log('最新期号:', json.data[json.data.length-1]?.nbr);
+                return json.data;
+            }
+            return [];
+        } catch(e) { 
+            console.error("获取开奖失败:", e); 
+            return []; 
+        }
+    }
+    
+    async function fetchCountdown() {
+        try {
+            const res = await fetch(`${API_BASE}/api/keno.json?nbr=1`);
+            const json = await res.json();
+            if (json.message === 'success' && json.countdown) {
+                document.getElementById('countdown').innerText = json.countdown;
+            }
+        } catch(e) {}
+    }
+
+    async function refreshAll() {
+        try {
+            const rawData = await fetchKjData();
+            if (!rawData || rawData.length === 0) throw new Error('无数据');
+            
+            // 解析API数据
+            const periods = rawData.map(item => {
+                const numberStr = item.number || '';
+                let nums = [0, 0, 0];
+                if (numberStr && numberStr.includes('+')) {
+                    const parts = numberStr.split('+').map(Number);
+                    if (parts.length === 3 && parts.every(v => !isNaN(v))) {
+                        nums = parts;
+                    }
+                }
+                const sum = parseInt(item.num) || 0;
+                const comb = item.combination || getCombination(sum);
+                return {
+                    nbr: item.nbr || '',
+                    sum: sum,
+                    nums: nums,
+                    comb: comb,
+                    drawNumber: numberStr
+                };
+            }).filter(p => p.nbr && !isNaN(p.sum));
+            
+            if (periods.length === 0) throw new Error('解析数据失败');
+            
+            // API返回是从旧到新，最新的在最后
+            const latestPeriod = periods[periods.length - 1];
+            const latestNbr = latestPeriod.nbr;
+            const latestNum = parseInt(latestNbr);
+            const nextPeriodNbr = (latestNum + 1).toString();
+            
+            document.getElementById('predictPeriod').innerText = `正在预测：${nextPeriodNbr}`;
+            
+            // 反转数组让最新在前（用于预测计算和表格显示）
+            const periodsReverse = [...periods].reverse();
+            
+            // 获取所有公式统计（用前80期）
+            const statsPeriods = periods.slice(0, 80);
+            const allStats = getAllFormulasStats(statsPeriods);
+            const bestNormalIdx = allStats.reduce((best, curr) => curr.rate > best.rate ? curr : best, { idx: 0, rate: 0 }).idx;
+            
+            // 判断上一期是否错误
+            let lastPeriodCorrect = true;
+            let lastFormulaName = '';
+            if (periodsReverse.length >= 4) {
+                const lastPeriod = periodsReverse[1];
+                const lastUsedFormulaIdx = getFormulaRecord(lastPeriod.nbr);
+                if (lastUsedFormulaIdx !== -1) {
+                    lastFormulaName = killFormulas[lastUsedFormulaIdx].name;
+                    const p4 = periodsReverse[3], p3 = periodsReverse[2], p2 = periodsReverse[1];
+                    const lastKill = killFormulas[lastUsedFormulaIdx].func(p4, p3, p2);
+                    if (lastKill && lastPeriod.comb) {
+                        lastPeriodCorrect = (lastPeriod.comb !== lastKill);
+                    }
+                }
+            }
+            
+            // 决策本期公式
+            let selectedIdx;
+            let statusText = '';
+            if (window.tempNextFormula && !window.tempNextFormula.used) {
+                selectedIdx = window.tempNextFormula.idx;
+                window.tempNextFormula.used = true;
+                statusText = `⚠️ 上期错误 → 临时使用 ${killFormulas[selectedIdx].name}`;
+            } else {
+                selectedIdx = bestNormalIdx;
+                if (!lastPeriodCorrect && periodsReverse.length >= 4) {
+                    const p4 = periodsReverse[3], p3 = periodsReverse[2], p2 = periodsReverse[1];
+                    const wrongIdxList = [];
+                    for (let i = 0; i < killFormulas.length; i++) {
+                        const kill = killFormulas[i].func(p4, p3, p2);
+                        if (kill && p2.comb && p2.comb !== kill) wrongIdxList.push(i);
+                    }
+                    if (wrongIdxList.length > 0) {
+                        let bestWrongIdx = wrongIdxList[0];
+                        let bestWrongRate = allStats.find(s => s.idx === bestWrongIdx)?.rate || 0;
+                        for (let idx of wrongIdxList) {
+                            const rate = allStats.find(s => s.idx === idx)?.rate || 0;
+                            if (rate > bestWrongRate) {
+                                bestWrongRate = rate;
+                                bestWrongIdx = idx;
+                            }
+                        }
+                        window.tempNextFormula = { idx: bestWrongIdx, used: false };
+                        statusText = `⚠️ 上期 ${lastFormulaName} ✘ → 下期临时使用 ${killFormulas[bestWrongIdx].name}`;
+                    } else {
+                        statusText = `✅ 上期 ${lastFormulaName} ✔ → 继续使用 ${killFormulas[selectedIdx].name}`;
+                    }
+                } else if (lastFormulaName) {
+                    statusText = `✅ 上期 ${lastFormulaName} ✔ → 继续使用 ${killFormulas[selectedIdx].name}`;
+                } else {
+                    statusText = `📌 初始使用 ${killFormulas[selectedIdx].name}`;
+                }
+            }
+            
+            window.currentFormulaIdx = selectedIdx;
+            if (latestNbr) saveFormulaRecord(latestNbr, window.currentFormulaIdx);
+            
+            const currStats = getFormulaStats(periods.slice(0, 60), window.currentFormulaIdx, 50);
+            document.getElementById('formulaInfo').innerHTML = `${killFormulas[window.currentFormulaIdx].name} | 近50期: ${currStats.hit}/${currStats.total} (${(currStats.rate * 100).toFixed(1)}%)`;
+            document.getElementById('statusInfo').innerHTML = statusText;
+            
+            // 下一期预测
+            if (periodsReverse.length >= 3) {
+                const nextKill = killFormulas[window.currentFormulaIdx].func(periodsReverse[0], periodsReverse[1], periodsReverse[2]);
+                document.getElementById('killGroup').innerText = nextKill || '--';
+                const nextDual = getDualPredictions(periodsReverse, nextKill);
+                document.getElementById('predA').innerText = nextDual.a;
+                document.getElementById('predB').innerText = nextDual.b;
+                
+                const excludeList = getAllExclude([periodsReverse[0], periodsReverse[1], periodsReverse[2]], nextKill);
+                const remaining = getRemainingNumbers(excludeList);
+                document.getElementById('remainCount').innerHTML = `共 ${remaining.length} 个`;
+                document.getElementById('remainingNumbers').innerHTML = remaining.map(n => `<span class="num-badge remain">${formatTwoDigit(n)}</span>`).join('');
+            }
+            
+            // 历史开奖表格 - 展示最近50期，最新在上
+            const rows = [];
+            const showCount = Math.min(periodsReverse.length, 50);
+            for (let i = 0; i < showCount; i++) {
+                const curr = periodsReverse[i];
+                const combClass = { '大单': 'badge-dadan', '大双': 'badge-dashuang', '小单': 'badge-xiaodan', '小双': 'badge-xiaoshuang' }[curr.comb] || '';
+                let killPred = '--', killResult = '', dualPred = '--', dualResult = '';
+                let remainList = [], remainHit = '';
+                
+                if (i + 3 < periodsReverse.length) {
+                    const p3 = periodsReverse[i + 3], p2 = periodsReverse[i + 2], p1 = periodsReverse[i + 1];
+                    const histFormulaIdx = getFormulaRecord(curr.nbr);
+                    let kill = null;
+                    if (histFormulaIdx !== -1) kill = killFormulas[histFormulaIdx].func(p1, p2, p3);
+                    else kill = killFormulas[window.currentFormulaIdx].func(p1, p2, p3);
+                    
+                    if (kill) {
+                        killPred = kill;
+                        killResult = (curr.comb !== kill) ? '<span class="hit-true">✔</span>' : '<span class="hit-false">✘</span>';
+                    }
+                    
+                    const dual = getDualPredictions([p1, p2, p3], kill);
+                    if (dual.a !== '--') {
+                        dualPred = `${dual.a} / ${dual.b}`;
+                        dualResult = (dual.a === curr.comb || dual.b === curr.comb) ? '<span class="hit-true">✔</span>' : '<span class="hit-false">✘</span>';
+                    }
+                    
+                    const ex = getAllExclude([p1, p2, p3], null);
+                    const rem = getRemainingNumbers(ex);
+                    remainList = rem.slice(0, 15);
+                    remainHit = rem.includes(curr.sum) ? '<span class="hit-true">✔</span>' : '<span class="hit-false">✘</span>';
+                } else {
+                    killResult = dualResult = remainHit = '<span class="hit-false">-</span>';
+                }
+                const remainText = remainList.map(n => formatTwoDigit(n)).join(',') + (remainList.length === 15 ? '…' : '');
+                rows.push(`
+                    <tr>
+                        <td>${curr.nbr || '-'}</td>
+                        <td>${curr.drawNumber || '-'}</td>
+                        <td>${curr.sum}</td>
+                        <td><span class="badge ${combClass}">${curr.comb}</span></td>
+                        <td>${killPred}</td>
+                        <td>${killResult}</td>
+                        <td>${dualPred}</td>
+                        <td>${dualResult}</td>
+                        <td class="remain-list" title="${remainText}">${remainText || '--'}</td>
+                        <td>${remainHit}</td>
+                    </tr>
+                `);
+            }
+            document.getElementById('historyBody').innerHTML = rows.join('');
+        } catch (err) {
+            console.error('刷新失败:', err);
+            document.getElementById('historyBody').innerHTML = '<tr><td colspan="10">加载失败，请检查网络<\/tr>';
+            document.getElementById('predictPeriod').innerHTML = '正在预测：数据异常';
+        }
+    }
+
+    window.tempNextFormula = null;
+    window.currentFormulaIdx = 0;
+
+    function startAutoRefresh() { refreshAll(); if (refreshInterval) clearInterval(refreshInterval); refreshInterval = setInterval(refreshAll, 5000); }
+    function startCountdown() { fetchCountdown(); if (countdownInterval) clearInterval(countdownInterval); countdownInterval = setInterval(fetchCountdown, 1000); }
+
+    startCountdown();
+    startAutoRefresh();
+</script>
+</body>
+</html>
